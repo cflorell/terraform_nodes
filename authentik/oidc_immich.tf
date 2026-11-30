@@ -45,20 +45,24 @@ resource "authentik_provider_oauth2" "immich" {
   # it the web client works and the app silently fails at the callback.
   allowed_redirect_uris = [
     {
-      matching_mode = "strict"
-      url           = "https://immich.${var.porkbun_domain}/auth/login"
+      matching_mode     = "strict"
+      url               = "https://immich.${var.porkbun_domain}/auth/login"
+      redirect_uri_type = "authorization"
     },
     {
-      matching_mode = "strict"
-      url           = "https://immich.${var.porkbun_domain}/user-settings"
+      matching_mode     = "strict"
+      url               = "https://immich.${var.porkbun_domain}/user-settings"
+      redirect_uri_type = "authorization"
     },
     {
-      matching_mode = "strict"
-      url           = "https://immich.${var.porkbun_domain}/api/oauth/mobile-redirect"
+      matching_mode     = "strict"
+      url               = "https://immich.${var.porkbun_domain}/api/oauth/mobile-redirect"
+      redirect_uri_type = "authorization"
     },
     {
-      matching_mode = "strict"
-      url           = "app.immich:///oauth-callback"
+      matching_mode     = "strict"
+      url               = "app.immich:///oauth-callback"
+      redirect_uri_type = "authorization"
     },
   ]
 }
