@@ -99,4 +99,14 @@ while IFS= read -r -d $'\0' file; do
   scan_staged_content "$file"
 done < <(git diff --cached --diff-filter=ACMR --name-only -z "$against")
 
+# A hand edit to the gitignored plaintext terraform.tfvars/backend.hcl never
+# reaches the repository, but it does change local plans while CI, which
+# decrypts the .sops files, plans something else. Catch that divergence here
+# rather than in a plan that only appears on CI.
+if [[ "${SKIP_TFVARS_SYNC_CHECK:-0}" == "1" ]]; then
+  echo "Skipping tfvars/SOPS sync check because SKIP_TFVARS_SYNC_CHECK=1"
+else
+  scripts/check-tfvars-sync.sh || exit_status=1
+fi
+
 exit "$exit_status"

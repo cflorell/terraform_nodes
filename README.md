@@ -146,6 +146,13 @@ sops edit --input-type binary --output-type binary infra/backend.hcl.sops
 scripts/decrypt-private-files.sh
 ```
 
+Editing the plaintext instead of the `.sops` file only changes local plans: CI
+decrypts the `.sops` file before planning, so it keeps planning the encrypted
+values, and the change appears as a surprise diff on CI only. `scripts/check-tfvars-sync.sh`
+compares each plaintext file with its decrypted counterpart and reports the
+names of differing keys (values are not printed); the `pre-commit` and
+`pre-push` hooks run it automatically.
+
 Both scripts operate on every project root at once and are run from the
 repository root, not from inside `infra/` or `authentik/`. Files for a project
 whose secrets do not exist yet are reported and skipped rather than failing
@@ -241,16 +248,33 @@ project is public, restrict pipeline and job-log visibility to project members
 details.
 
 ### Drift detection
+
+Two scheduled jobs run a normal plan against the live state:
+
 - `terraform_drift_infra` (state `homelab`)
 - `terraform_drift_authentik` (state `authentik`, still gated on
   `AUTHENTIK_TF_ENABLED`)
 
-Both run `terraform plan -refresh-only -detailed-exitcode` with `-lock=false`.
-Exit code 2 means drift; the job then writes `drift-summary.txt` with resource
-addresses and actions only, and fails the scheduled pipeline. Exit code 1 is a
-Terraform or provider error and also fails. The plan file and raw plan output
-stay on the ephemeral runner and are deleted; they are not uploaded, because
-the project is public and plans can contain sensitive values.
+Both run `terraform plan -detailed-exitcode` with `-lock=false` and no
+`-refresh-only`. A refresh-only plan reports differences in computed provider
+attributes (for example `ipv6`, `mac_addresses`, `network_interface_names` on
+Proxmox resources, or computed group/user links on Authentik resources) as
+drift even when a normal plan has nothing to apply. The summary therefore
+reads only `resource_changes` and ignores `resource_drift`.
+
+Exit code 2 means a config-managed change is planned. On the default branch
+there should be no unapplied commits, so this is drift. The job writes
+`drift-summary.txt` with resource addresses, actions, and changed field names
+only, and fails the scheduled pipeline. Exit code 1 is a Terraform or provider
+error and also fails. The plan file and raw plan output stay on the ephemeral
+runner and are deleted; they are not uploaded, because the project is public
+and plans can contain sensitive values.
+
+Create the schedules in GitLab under **Build → Pipeline schedules**, for
+example weekly on Monday at 03:00 (`0 3 * * 1`) on the default branch. The
+schedule is not stored in `.gitlab-ci.yml`. An unreachable Authentik makes its
+drift job fail with a provider error, so schedule it separately if that would
+be noise.
 
 ## Git hooks
 
@@ -269,6 +293,13 @@ logs, `.terraform/`, private helper backups, and suspicious symlinks. It also
 scans staged content for obvious literal secret assignments. (`*.tfstate` is
 kept out of commits by `.gitignore`.)
 
+It then runs `scripts/check-tfvars-sync.sh`, which decrypts each
+`terraform.tfvars.sops`/`backend.hcl.sops` to a private temporary file and
+compares it with the plaintext file Terraform reads locally. A mismatch means
+the plaintext was edited without updating the `.sops` file, so local and CI
+plans would disagree; the check names the differing keys but never prints their
+values.
+
 `pre-push` runs the local sanity checks:
 
 - Shows `git status --short --ignored`.
@@ -276,6 +307,8 @@ kept out of commits by `.gitignore`.)
   are linked from the private secrets repository. (State is GitLab-managed
   remote, not a linked local file.) A project whose secrets do not exist yet is
   skipped rather than failing the check.
+- Runs `scripts/check-tfvars-sync.sh` again, for commits made with the
+  `pre-commit` hook skipped.
 - Fails if Terraform runtime/private files are tracked.
 - Runs `terraform fmt -check` over git-tracked `*.tf`/`*.tfvars` files (a
   recursive check would also flag the gitignored plaintext `terraform.tfvars`
@@ -291,5 +324,6 @@ For a one-off bypass:
 
 ```bash
 SKIP_PRIVATE_LINK_CHECK=1 git push
+SKIP_TFVARS_SYNC_CHECK=1 git push
 SKIP_TERRAFORM_FMT_CHECK=1 git push
 ```

@@ -299,6 +299,14 @@ terraform_apply_authentik:
   environment:
     name: authentik
 
+# --- Drift detection ---------------------------------------------------------
+# Normal plan, not -refresh-only. Refresh-only reports computed provider
+# attributes (ipv6, mac_addresses, authentik group/user link fields, ...) as
+# drift even when a normal plan has nothing to apply. On main, exit code 2
+# means a config-managed change is planned, i.e. drift.
+#
+# The schedules themselves live in GitLab (Build > Pipeline schedules), not in
+# this file. Suggested cadence: weekly, e.g. 0 3 * * 1.
 .terraform_drift:
   stage: plan
   extends:

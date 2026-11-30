@@ -70,6 +70,18 @@ else
   echo
 fi
 
+# Local plans read the plaintext terraform.tfvars/backend.hcl, CI plans read
+# the .sops files. Divergence between the two produces a plan that exists only
+# on CI, so it is checked again here for commits that skipped the pre-commit
+# hook.
+if [[ "${SKIP_TFVARS_SYNC_CHECK:-0}" == "1" ]]; then
+  echo "Skipping tfvars/SOPS sync check because SKIP_TFVARS_SYNC_CHECK=1"
+else
+  echo "== tfvars/SOPS sync check =="
+  scripts/check-tfvars-sync.sh || exit_status=1
+  echo
+fi
+
 if [[ "${SKIP_TERRAFORM_FMT_CHECK:-0}" == "1" ]]; then
   echo "Skipping Terraform format check because SKIP_TERRAFORM_FMT_CHECK=1"
 else
