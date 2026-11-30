@@ -240,6 +240,18 @@ project is public, restrict pipeline and job-log visibility to project members
 (**Settings → CI/CD → General pipelines**), since plan output prints resource
 details.
 
+### Drift detection
+- `terraform_drift_infra` (state `homelab`)
+- `terraform_drift_authentik` (state `authentik`, still gated on
+  `AUTHENTIK_TF_ENABLED`)
+
+Both run `terraform plan -refresh-only -detailed-exitcode` with `-lock=false`.
+Exit code 2 means drift; the job then writes `drift-summary.txt` with resource
+addresses and actions only, and fails the scheduled pipeline. Exit code 1 is a
+Terraform or provider error and also fails. The plan file and raw plan output
+stay on the ephemeral runner and are deleted; they are not uploaded, because
+the project is public and plans can contain sensitive values.
+
 ## Git hooks
 
 Install the project hooks in this checkout:

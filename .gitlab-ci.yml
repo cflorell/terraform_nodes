@@ -204,6 +204,8 @@ terraform_plan_infra:
   variables:
     TF_STATE_NAME: homelab
   rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes: *infra_changes
     - if: $CI_COMMIT_BRANCH == "main"
@@ -257,6 +259,8 @@ terraform_plan_authentik:
   rules:
     - if: $AUTHENTIK_TF_ENABLED != "true"
       when: never
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes: *authentik_changes
     - if: $CI_COMMIT_BRANCH == "main"
@@ -294,3 +298,41 @@ terraform_apply_authentik:
     - terraform apply -auto-approve -var-file="terraform.tfvars"
   environment:
     name: authentik
+
+.terraform_drift:
+  stage: plan
+  extends:
+    - .terraform_remote_state
+    - .tfvars_setup
+  tags:
+    - k8s
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - ./scripts/terraform-drift.sh "${TF_PROJECT_DIR}"
+
+terraform_drift_infra:
+  extends: .terraform_drift
+  variables:
+    TF_STATE_NAME: homelab
+    TF_PROJECT_DIR: infra
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - infra/drift-summary.txt
+
+terraform_drift_authentik:
+  extends: .terraform_drift
+  variables:
+    TF_STATE_NAME: authentik
+    TF_PROJECT_DIR: authentik
+  rules:
+    - if: $AUTHENTIK_TF_ENABLED != "true"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - authentik/drift-summary.txt
