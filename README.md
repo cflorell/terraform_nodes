@@ -270,12 +270,6 @@ error and also fails. The plan file and raw plan output stay on the ephemeral
 runner and are deleted; they are not uploaded, because the project is public
 and plans can contain sensitive values.
 
-Create the schedules in GitLab under **Build → Pipeline schedules**, for
-example weekly on Monday at 03:00 (`0 3 * * 1`) on the default branch. The
-schedule is not stored in `.gitlab-ci.yml`. An unreachable Authentik makes its
-drift job fail with a provider error, so schedule it separately if that would
-be noise.
-
 ## Git hooks
 
 Install the project hooks in this checkout:

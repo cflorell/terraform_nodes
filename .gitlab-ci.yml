@@ -232,6 +232,10 @@ terraform_apply_infra:
   variables:
     TF_STATE_NAME: homelab
   rules:
+    # Scheduled pipelines are drift-only. A manual apply belongs to a normal
+    # main pipeline, where a drift failure cannot block it.
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
     - if: $CI_COMMIT_BRANCH == "main"
       changes: *infra_changes
       when: manual
@@ -288,6 +292,8 @@ terraform_apply_authentik:
     TF_STATE_NAME: authentik
   rules:
     - if: $AUTHENTIK_TF_ENABLED != "true"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_COMMIT_BRANCH == "main"
       changes: *authentik_changes
