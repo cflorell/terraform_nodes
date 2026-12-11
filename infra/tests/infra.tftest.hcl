@@ -1,0 +1,102 @@
+# Plan-only tests for the Proxmox infrastructure root. Mock providers replace
+# the live Proxmox API, so these run in CI without credentials, network access,
+# or the remote state backend.
+
+mock_provider "proxmox" {
+  # Generate computed values during plan so assertions see stable values.
+  override_during = plan
+
+  mock_resource "proxmox_download_file" {
+    defaults = {
+      id = "local:import/test-cloud-image.qcow2"
+    }
+  }
+
+  mock_resource "proxmox_virtual_environment_file" {
+    defaults = {
+      id = "local:snippets/cloud-init-test.yaml"
+    }
+  }
+}
+
+variables {
+  vm_password       = "test-only"
+  proxmox_password  = "test-only"
+  proxmox_endpoint  = "https://proxmox.example.com:8006/"
+  proxmox2_endpoint = "https://proxmox2.example.com:8006/"
+  proxmox3_endpoint = "https://proxmox3.example.com:8006/"
+}
+
+run "kubernetes_vms_use_dedicated_host_and_agent" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for name, vm in proxmox_virtual_environment_vm.kubernetes :
+      vm.node_name == "proxmox3" &&
+      vm.started &&
+      vm.agent[0].enabled &&
+      vm.agent[0].type == "virtio"
+    ])
+    error_message = "Every Kubernetes VM must run on proxmox3 with the QEMU guest agent enabled."
+  }
+
+  assert {
+    condition = length(distinct([
+      for vm in proxmox_virtual_environment_vm.kubernetes : vm.vm_id
+    ])) == length(proxmox_virtual_environment_vm.kubernetes)
+    error_message = "Kubernetes VM IDs must be unique."
+  }
+
+  assert {
+    condition = alltrue([
+      for name, vm in proxmox_virtual_environment_vm.kubernetes :
+      vm.disk[0].size == 32 && vm.memory[0].dedicated == 4096
+    ])
+    error_message = "Kubernetes VMs must keep the agreed 32 GB disk / 4 GB memory shape."
+  }
+}
+
+run "runner_vm_is_protected_from_self_reboot" {
+  command = plan
+
+  assert {
+    condition     = proxmox_virtual_environment_vm.runner.protection
+    error_message = "The runner VM must stay protected because it runs the pipeline that applies this state."
+  }
+
+  assert {
+    condition     = proxmox_virtual_environment_vm.runner.reboot_after_update == false
+    error_message = "The runner VM must not reboot itself as part of an in-place update."
+  }
+
+  assert {
+    condition     = proxmox_virtual_environment_vm.runner.node_name == "proxmox3"
+    error_message = "The runner VM belongs on proxmox3."
+  }
+}
+
+run "all_guest_ids_are_unique" {
+  command = plan
+
+  assert {
+    condition = length(distinct(concat(
+      [
+        proxmox_virtual_environment_container.authentik.vm_id,
+        proxmox_virtual_environment_container.docker.vm_id,
+        proxmox_virtual_environment_container.immich.vm_id,
+        proxmox_virtual_environment_container.llm.vm_id,
+        proxmox_virtual_environment_container.media.vm_id,
+        proxmox_virtual_environment_container.media2.vm_id,
+        proxmox_virtual_environment_container.prometheus_grafana.vm_id,
+        proxmox_virtual_environment_container.torrent.vm_id
+      ],
+      [
+        proxmox_virtual_environment_vm.haosova.vm_id,
+        proxmox_virtual_environment_vm.runner.vm_id
+      ],
+      [for vm in proxmox_virtual_environment_vm.kubernetes : vm.vm_id]
+    ))) == 14
+    error_message = "Container and VM IDs must be unique across the whole Proxmox cluster."
+  }
+}

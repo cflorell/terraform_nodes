@@ -114,6 +114,9 @@ variable "proxmox3_endpoint" {
   sensitive   = true
 }
 
+# Reserved for LXC creation from a template. The current Kubernetes guests are
+# VMs, and the containers predate Terraform, so nothing references it yet.
+# tflint-ignore: terraform_unused_declarations
 variable "kubernetes_lxc_template_file_id" {
   description = "Debian 13 lxc template"
   type        = string

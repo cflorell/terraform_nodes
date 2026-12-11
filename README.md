@@ -217,9 +217,16 @@ directory, so the two never trigger each other:
 - `terraform_fmt`, one repo-wide formatting check, on shared runners.
 - `terraform_validate_infra` / `terraform_validate_authentik`, validate
   without a backend, on shared runners.
+- `terraform_tflint`, Terraform static analysis using `.tflint.hcl`.
+- `terraform_test`, plan-only tests under `infra/tests/` and
+  `authentik/tests/`. Mock providers replace the live Proxmox and Authentik
+  APIs, so the tests need no credentials and no remote state.
 - `terraform_plan_infra` / `terraform_plan_authentik`, full plan on every MR,
   on the self-hosted runner; the MR widget shows the resource change counts.
 - `terraform_apply_infra` / `terraform_apply_authentik`, manual jobs on `main`.
+- `notify_pipeline_failure`, an on-failure job that posts to the homelab
+  Alertmanager (and therefore Signal). It is skipped when `ALERTMANAGER_URL`
+  is unset.
 
 The `authentik` plan and apply jobs additionally require the project variable
 `AUTHENTIK_TF_ENABLED` to be `"true"`. They configure a running service rather
@@ -241,11 +248,19 @@ repository root and cover every project. Required setup in GitLab:
   allow `terraform_nodes` to access it with the job token (same as
   `ansible_nodes` already does).
 
-The self-hosted runner needs `terraform`, `jq`, `git`, and `sops` installed.
-Because the
-project is public, restrict pipeline and job-log visibility to project members
-(**Settings → CI/CD → General pipelines**), since plan output prints resource
-details.
+The plan and apply jobs run the pinned official Terraform image, so Terraform
+is never downloaded per job. SOPS is installed by the shared `ci-tools.yml`
+template from `gitlab-profile` into `.ci-tools/`, which GitLab caches between
+jobs; a `SOPS_VERSION` bump reinstalls only that binary. The runner therefore
+does not need Terraform or SOPS on its host; it only runs the job images.
+
+Because the project is public, restrict pipeline and job-log visibility to
+project members (**Settings → CI/CD → General pipelines**), since plan output
+prints resource details.
+
+Set `ALERTMANAGER_URL` as a group-level CI/CD variable (for example
+`http://<docker-host>:9093`) to enable pipeline-failure notifications. The
+Alertmanager API is unauthenticated, so keep it on the LAN.
 
 ### Drift detection
 

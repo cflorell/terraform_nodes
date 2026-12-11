@@ -47,3 +47,7 @@ trivy-iac-report.json
 
 # Scheduled drift check output
 drift-summary.txt
+
+# CI toolchain and linter caches
+.ci-tools/
+.tflint.d/

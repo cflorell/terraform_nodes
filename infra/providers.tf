@@ -23,6 +23,9 @@ provider "proxmox" {
   insecure = false
 }
 
+# Kept so a resource can opt into the proxmox2 API endpoint without changing
+# the default provider. No current resource uses the alias.
+# tflint-ignore: terraform_unused_declarations
 provider "proxmox" {
   alias    = "proxmox2"
   endpoint = var.proxmox2_endpoint
@@ -31,6 +34,9 @@ provider "proxmox" {
   insecure = false
 }
 
+# Kept so a resource can opt into the proxmox3 API endpoint without changing
+# the default provider. No current resource uses the alias.
+# tflint-ignore: terraform_unused_declarations
 provider "proxmox" {
   alias    = "proxmox3"
   endpoint = var.proxmox3_endpoint
