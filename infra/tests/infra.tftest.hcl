@@ -89,6 +89,7 @@ run "all_guest_ids_are_unique" {
         proxmox_virtual_environment_container.media.vm_id,
         proxmox_virtual_environment_container.media2.vm_id,
         proxmox_virtual_environment_container.prometheus_grafana.vm_id,
+        proxmox_virtual_environment_container.secrets.vm_id,
         proxmox_virtual_environment_container.torrent.vm_id
       ],
       [
@@ -96,7 +97,21 @@ run "all_guest_ids_are_unique" {
         proxmox_virtual_environment_vm.runner.vm_id
       ],
       [for vm in proxmox_virtual_environment_vm.kubernetes : vm.vm_id]
-    ))) == 14
+    ))) == 15
     error_message = "Container and VM IDs must be unique across the whole Proxmox cluster."
+  }
+}
+
+run "secrets_lxc_shape" {
+  command = plan
+
+  assert {
+    condition = (
+      proxmox_virtual_environment_container.secrets.node_name == "proxmox" &&
+      proxmox_virtual_environment_container.secrets.cpu[0].cores == 2 &&
+      proxmox_virtual_environment_container.secrets.memory[0].dedicated == 1024 &&
+      proxmox_virtual_environment_container.secrets.initialization[0].hostname == "secrets"
+    )
+    error_message = "The secrets LXC must run on proxmox (proxmox1) with 2 CPUs, 1 GB RAM and hostname secrets."
   }
 }

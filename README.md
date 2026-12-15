@@ -17,9 +17,9 @@ holds groups, proxy and OIDC providers, applications and policy bindings.
 
 Most containers in `infra/` were created by hand and imported afterwards,
 which is why they carry an empty `template_file_id` and no `user_account`
-block: the provider only refreshes what already exists. `llm.tf` is created by
-Terraform outright, so it names an LXC template
-(`var.llm_lxc_template_file_id`) and sets the root credentials Ansible
+block: the provider only refreshes what already exists. `llm.tf` and
+`secrets.tf` are created by Terraform outright, so they use the shared LXC
+template (`var.lxc_template_file_id`) and set the root credentials Ansible
 connects with. That template has to exist on the node the container is created
 on already; download it there with
 `pveam update && pveam download local <template>`. Containers take their

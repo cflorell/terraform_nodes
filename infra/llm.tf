@@ -77,7 +77,7 @@ resource "proxmox_virtual_environment_container" "llm" {
   }
 
   operating_system {
-    template_file_id = var.llm_lxc_template_file_id
+    template_file_id = var.lxc_template_file_id
     type             = "debian"
   }
 

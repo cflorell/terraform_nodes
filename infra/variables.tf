@@ -114,20 +114,11 @@ variable "proxmox3_endpoint" {
   sensitive   = true
 }
 
-# Reserved for LXC creation from a template. The current Kubernetes guests are
-# VMs, and the containers predate Terraform, so nothing references it yet.
-# tflint-ignore: terraform_unused_declarations
-variable "kubernetes_lxc_template_file_id" {
-  description = "Debian 13 lxc template"
-  type        = string
-  default     = "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"
-}
-
-variable "llm_lxc_template_file_id" {
+variable "lxc_template_file_id" {
   description = <<-EOT
-    LXC template used to create the llm container. Must already exist on the
-    Proxmox node the container is created on (proxmox1); download it there with
-    `pveam update && pveam download local <template>`.
+    LXC template used to create Terraform-managed containers. Must already
+    exist on the Proxmox node the container is created on; download it there
+    with `pveam update && pveam download local <template>`.
   EOT
   type        = string
   default     = "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"
