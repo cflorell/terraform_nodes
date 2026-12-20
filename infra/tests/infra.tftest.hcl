@@ -90,14 +90,15 @@ run "all_guest_ids_are_unique" {
         proxmox_virtual_environment_container.media2.vm_id,
         proxmox_virtual_environment_container.prometheus_grafana.vm_id,
         proxmox_virtual_environment_container.secrets.vm_id,
-        proxmox_virtual_environment_container.torrent.vm_id
+        proxmox_virtual_environment_container.torrent.vm_id,
+        proxmox_virtual_environment_container.threedprint.vm_id
       ],
       [
         proxmox_virtual_environment_vm.haosova.vm_id,
         proxmox_virtual_environment_vm.runner.vm_id
       ],
       [for vm in proxmox_virtual_environment_vm.kubernetes : vm.vm_id]
-    ))) == 15
+    ))) == 16
     error_message = "Container and VM IDs must be unique across the whole Proxmox cluster."
   }
 }
@@ -113,5 +114,21 @@ run "secrets_lxc_shape" {
       proxmox_virtual_environment_container.secrets.initialization[0].hostname == "secrets"
     )
     error_message = "The secrets LXC must run on proxmox (proxmox1) with 2 CPUs, 1 GB RAM and hostname secrets."
+  }
+}
+
+run "threedprint_lxc_shape" {
+  command = plan
+
+  assert {
+    condition = (
+      proxmox_virtual_environment_container.threedprint.node_name == "proxmox" &&
+      proxmox_virtual_environment_container.threedprint.cpu[0].cores == 4 &&
+      proxmox_virtual_environment_container.threedprint.memory[0].dedicated == 4096 &&
+      proxmox_virtual_environment_container.threedprint.initialization[0].hostname == "3dprint" &&
+      proxmox_virtual_environment_container.threedprint.features[0].nesting &&
+      contains(proxmox_virtual_environment_container.threedprint.features[0].mount, "nfs")
+    )
+    error_message = "The 3dprint LXC must run on proxmox (proxmox1) with 4 CPUs, 4 GB RAM, Docker nesting, NFS mount support and hostname 3dprint."
   }
 }
