@@ -187,10 +187,12 @@ resource "proxmox_virtual_environment_vm" "kubernetes" {
   lifecycle {
     # The provider does not round-trip these imported/default fields cleanly.
     #
-    # initialization[0].user_data_file_id is separate: cloud-init only reads
-    # this snippet at first boot, so re-pointing an already-running VM at a
-    # newer rendered file (e.g. after vm_ssh_public_keys changes) achieves
-    # nothing except forcing the provider to destroy and recreate the VM
+    # initialization[0].user_data_file_id and user_account are first-boot
+    # only: cloud-init reads the snippet and initial root account at first
+    # boot, so changing either (for example after a vm_ssh_public_keys change)
+    # achieves nothing on a running VM except forcing the provider to destroy
+    # and recreate it. Manage SSH keys on existing guests through Ansible or
+    # manually.
     ignore_changes = [
       timeout_clone,
       timeout_create,
@@ -201,6 +203,7 @@ resource "proxmox_virtual_environment_vm" "kubernetes" {
       timeout_stop_vm,
       vm_id,
       initialization[0].user_data_file_id,
+      initialization[0].user_account,
     ]
 
     prevent_destroy = false

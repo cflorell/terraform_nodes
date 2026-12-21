@@ -6,8 +6,10 @@ variable "vm_password" {
 
 variable "vm_ssh_public_keys" {
   description = <<-EOT
-    SSH public keys to install for Terraform-created VM root users,
-    including my own workstation, shell- and kubernetes runners.
+    SSH public keys installed for Terraform-created VM and container root
+    users at first boot, including my own workstation, shell- and kubernetes
+    runners. Changes do not update existing guests; manage keys there through
+    Ansible or manually.
   EOT
   type        = list(string)
   default     = []

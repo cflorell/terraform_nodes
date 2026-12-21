@@ -138,6 +138,11 @@ resource "proxmox_virtual_environment_vm" "runner" {
 
   lifecycle {
     # The provider does not round-trip these imported/default fields cleanly.
+    #
+    # initialization[0].user_account is first-boot only: changing
+    # vm_ssh_public_keys must not force the provider to destroy and recreate
+    # the running VM. Manage SSH keys on existing guests through Ansible or
+    # manually.
     ignore_changes = [
       timeout_clone,
       timeout_create,
@@ -147,6 +152,7 @@ resource "proxmox_virtual_environment_vm" "runner" {
       timeout_start_vm,
       timeout_stop_vm,
       vm_id,
+      initialization[0].user_account,
     ]
 
     prevent_destroy = true

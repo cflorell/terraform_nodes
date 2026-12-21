@@ -50,8 +50,11 @@ secrets are reported and skipped.
 expected variables are in `infra/terraform.tfvars.example`.
 
 `vm_ssh_public_keys` is shared by every VM cloud-init configuration
-(`runner.tf` and `kubernetes.tf`), so it should hold every key needing root
-access from first boot. Fetch the runner keys with:
+(`runner.tf` and `kubernetes.tf`) and container user account on creation, so it
+should hold every key needing root access from first boot. Terraform ignores
+changes to the existing user accounts, so changing this list does not update
+or recreate running guests; add keys there through Ansible or manually. Fetch
+the runner keys with:
 
 ```bash
 ssh root@<runner-vm> cat /home/gitlab-runner/.ssh/id_ed25519.pub
