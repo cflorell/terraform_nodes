@@ -42,6 +42,12 @@ locals {
       ansible_port = 22
     }
 
+    podcast = {
+      ansible_host = proxmox_virtual_environment_container.podcast.ipv4["eth0"]
+      ansible_user = "root"
+      ansible_port = 22
+    }
+
     llm = {
       ansible_host = proxmox_virtual_environment_container.llm.ipv4["eth0"]
       ansible_user = "root"

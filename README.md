@@ -17,8 +17,8 @@ unreachable Authentik from blocking infrastructure plans.
 
 Most containers in `infra/` were created manually and imported, so they have an
 empty `template_file_id` and no `user_account` block. `llm.tf`, `secrets.tf`,
-and `3dprint.tf` are created by Terraform using `var.lxc_template_file_id` and
-root credentials for Ansible. The LXC template must exist on the target node
+`3dprint.tf`, and `podcast.tf` are created by Terraform using
+`var.lxc_template_file_id` and root credentials for Ansible. The LXC template must exist on the target node
 (`pveam update && pveam download local <template>`). New containers use DHCP,
 so reserve their declared MAC address in OPNsense before Ansible connects.
 

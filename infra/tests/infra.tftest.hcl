@@ -88,6 +88,7 @@ run "all_guest_ids_are_unique" {
         proxmox_virtual_environment_container.llm.vm_id,
         proxmox_virtual_environment_container.media.vm_id,
         proxmox_virtual_environment_container.media2.vm_id,
+        proxmox_virtual_environment_container.podcast.vm_id,
         proxmox_virtual_environment_container.prometheus_grafana.vm_id,
         proxmox_virtual_environment_container.secrets.vm_id,
         proxmox_virtual_environment_container.torrent.vm_id,
@@ -98,7 +99,7 @@ run "all_guest_ids_are_unique" {
         proxmox_virtual_environment_vm.runner.vm_id
       ],
       [for vm in proxmox_virtual_environment_vm.kubernetes : vm.vm_id]
-    ))) == 16
+    ))) == 17
     error_message = "Container and VM IDs must be unique across the whole Proxmox cluster."
   }
 }
@@ -130,5 +131,22 @@ run "threedprint_lxc_shape" {
       contains(proxmox_virtual_environment_container.threedprint.features[0].mount, "nfs")
     )
     error_message = "The 3dprint LXC must run on proxmox (proxmox1) with 4 CPUs, 4 GB RAM, Docker nesting, NFS mount support and hostname 3dprint."
+  }
+}
+
+run "podcast_lxc_shape" {
+  command = plan
+
+  assert {
+    condition = (
+      proxmox_virtual_environment_container.podcast.node_name == "proxmox2" &&
+      proxmox_virtual_environment_container.podcast.cpu[0].cores == 4 &&
+      proxmox_virtual_environment_container.podcast.memory[0].dedicated == 8192 &&
+      proxmox_virtual_environment_container.podcast.disk[0].size == 24 &&
+      proxmox_virtual_environment_container.podcast.initialization[0].hostname == "podcast" &&
+      proxmox_virtual_environment_container.podcast.features[0].nesting &&
+      contains(proxmox_virtual_environment_container.podcast.features[0].mount, "nfs")
+    )
+    error_message = "The podcast LXC must run on proxmox2 with 4 CPUs, 8 GB RAM, a 24 GB disk, Docker nesting, NFS mount support and hostname podcast."
   }
 }
