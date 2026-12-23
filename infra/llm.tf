@@ -1,5 +1,5 @@
 resource "proxmox_virtual_environment_container" "llm" {
-  description           = "LLM front end (Open WebUI + SearXNG) managed by Terraform\n"
+  description           = "LLM front end and memory (Open WebUI + Hermes + Hindsight + SearXNG) managed by Terraform\n"
   environment_variables = {}
   node_name             = "proxmox2"
   protection            = false
@@ -22,7 +22,7 @@ resource "proxmox_virtual_environment_container" "llm" {
     mount_options = []
     quota         = false
     replicate     = false
-    size          = 32
+    size          = 48
   }
 
   # nesting is what lets Docker run inside the container; no NFS mount is
@@ -60,8 +60,8 @@ resource "proxmox_virtual_environment_container" "llm" {
   }
 
   memory {
-    dedicated = 4096
-    swap      = 1024
+    dedicated = 8192
+    swap      = 2048
   }
 
   network_interface {

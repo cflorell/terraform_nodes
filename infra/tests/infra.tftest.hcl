@@ -134,6 +134,23 @@ run "threedprint_lxc_shape" {
   }
 }
 
+run "llm_lxc_shape" {
+  command = plan
+
+  assert {
+    condition = (
+      proxmox_virtual_environment_container.llm.node_name == "proxmox2" &&
+      proxmox_virtual_environment_container.llm.cpu[0].cores == 4 &&
+      proxmox_virtual_environment_container.llm.memory[0].dedicated == 8192 &&
+      proxmox_virtual_environment_container.llm.memory[0].swap == 2048 &&
+      proxmox_virtual_environment_container.llm.disk[0].size == 48 &&
+      proxmox_virtual_environment_container.llm.initialization[0].hostname == "llm" &&
+      proxmox_virtual_environment_container.llm.features[0].nesting
+    )
+    error_message = "The llm LXC must run on proxmox2 with 4 CPUs, 8 GB RAM, 2 GB swap, a 48 GB disk, Docker nesting and hostname llm."
+  }
+}
+
 run "podcast_lxc_shape" {
   command = plan
 
