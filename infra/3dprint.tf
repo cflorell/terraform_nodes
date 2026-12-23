@@ -1,5 +1,5 @@
 resource "proxmox_virtual_environment_container" "threedprint" {
-  description           = "3D printing host (Cura + Manyfold) managed by Terraform\n"
+  description           = "3D printing host (Manyfold) managed by Terraform\n"
   environment_variables = {}
   node_name             = "proxmox"
   protection            = false
